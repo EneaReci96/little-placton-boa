@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Placton — La Boa</title>
+<meta name="description" content="A tide challenge from Little Placton.">
+<style>
+  /* La Boa: la pagina-faro delle sfide. Un solo file, zero dipendenze,
+     stessa acqua scura e glow additivo del gioco. */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(120% 90% at 50% 0%, #0a2436 0%, #04121f 55%, #020a12 100%);
+    color: #d9e8ea;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .card {
+    max-width: 420px; width: 100%;
+    text-align: center;
+    padding: 40px 28px;
+    border: 1px solid rgba(107, 240, 210, .25);
+    border-radius: 18px;
+    background: rgba(4, 18, 30, .55);
+    box-shadow: 0 0 60px rgba(107, 240, 210, .07);
+  }
+  .plankton { font-size: 56px; line-height: 1; filter: drop-shadow(0 0 14px rgba(107,240,210,.6)); }
+  h1 { color: #f0a84f; font-size: 24px; margin: 18px 0 4px; font-weight: 600; }
+  .tname { color: #9fb6bd; font-size: 15px; margin-bottom: 26px; }
+  .score { font-size: 52px; color: #6bf0d2; font-weight: 700; text-shadow: 0 0 22px rgba(107,240,210,.45); }
+  .unit { font-size: 15px; color: #9fb6bd; margin-top: 4px; margin-bottom: 6px; }
+  .depth { font-size: 15px; color: #9fb6bd; margin-bottom: 30px; }
+  .beat { font-size: 21px; color: #e8f4f2; margin-bottom: 30px; font-weight: 600; }
+  .how {
+    font-size: 14px; color: #7e959c; line-height: 1.55;
+    border-top: 1px solid rgba(107,240,210,.14);
+    padding-top: 20px;
+  }
+  .soon {
+    display: inline-block; margin-top: 20px;
+    font-size: 14px; color: #f0a84f;
+    border: 1px solid rgba(240,168,79,.4);
+    padding: 10px 18px; border-radius: 999px;
+  }
+  .fine { margin-top: 26px; font-size: 11px; color: #536970; }
+  .fine a { color: #6bf0d2; text-decoration: none; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="plankton">🦠</div>
+    <h1 id="title">Little Placton</h1>
+    <div class="tname" id="tname"></div>
+    <div class="score" id="score"></div>
+    <div class="unit" id="unit"></div>
+    <div class="depth" id="depth"></div>
+    <div class="beat" id="beat"></div>
+    <div class="how" id="how"></div>
+    <div class="soon" id="soon"></div>
+    <div class="fine" id="fine"></div>
+  </main>
+<script>
+  // Tutto client-side: la sfida vive nei parametri dell'URL, zero server.
+  // ?t=numero marea, b=luce bancata, d=profondità, n=indice nome (0-7)
+  var P = new URLSearchParams(location.search);
+  var t = parseInt(P.get('t'), 10);
+  var b = parseInt(P.get('b'), 10);
+  var d = parseInt(P.get('d'), 10);
+  var n = parseInt(P.get('n'), 10);
+
+  var LANGS = ['en', 'fr', 'es', 'pt', 'it', 'de'];
+  var lang = (navigator.language || 'en').slice(0, 2).toLowerCase();
+  if (LANGS.indexOf(lang) < 0) lang = 'en';
+
+  var NAMES = {
+    en: ['Glass Water','Red Drift','Still Deep','Falling Snow','Moon Current','Ink Veil','Amber Rain','Whale Shadow'],
+    fr: ['Eau de verre','Dérive rouge','Abîme immobile','Neige qui tombe','Courant de lune','Voile d\'encre','Pluie d\'ambre','Ombre de baleine'],
+    es: ['Agua de cristal','Deriva roja','Fondo quieto','Nieve que cae','Corriente de luna','Velo de tinta','Lluvia de ámbar','Sombra de ballena'],
+    pt: ['Água de vidro','Deriva vermelha','Fundo quieto','Neve que cai','Corrente da lua','Véu de tinta','Chuva de âmbar','Sombra de baleia'],
+    it: ['Acqua di vetro','Deriva rossa','Fondale fermo','Neve che cade','Corrente di luna','Velo d\'inchiostro','Pioggia d\'ambra','Ombra di balena'],
+    de: ['Glaswasser','Rote Drift','Stille Tiefe','Fallender Schnee','Mondströmung','Tintenschleier','Bernsteinregen','Walschatten']
+  };
+  var T = {
+    en: { tide:'Tide #', light:'light banked', at:'at', beat:'Beat me.', how:'Every day the whole world plays the same tide, computed from the date — no servers, no accounts. Play tide #NUM and bring more light home.', soon:'Soon on Google Play', invalid:'A quiet buoy in a dark sea. No challenge here — yet.' },
+    fr: { tide:'Marée n°', light:'lumière à l\'abri', at:'à', beat:'Bats-moi.', how:'Chaque jour le monde entier joue la même marée, calculée depuis la date — sans serveur, sans compte. Joue la marée n°NUM et ramène plus de lumière.', soon:'Bientôt sur Google Play', invalid:'Une bouée tranquille dans une mer sombre. Pas de défi ici — pour l\'instant.' },
+    es: { tide:'Marea n.º ', light:'luz a salvo', at:'a', beat:'Supérame.', how:'Cada día el mundo entero juega la misma marea, calculada desde la fecha — sin servidores ni cuentas. Juega la marea NUM y trae más luz a casa.', soon:'Pronto en Google Play', invalid:'Una boya tranquila en un mar oscuro. Aquí no hay desafío — todavía.' },
+    pt: { tide:'Maré nº ', light:'luz a salvo', at:'a', beat:'Supera-me.', how:'Todos os dias o mundo inteiro joga a mesma maré, calculada a partir da data — sem servidores nem contas. Joga a maré NUM e traz mais luz para casa.', soon:'Em breve no Google Play', invalid:'Uma boia tranquila num mar escuro. Sem desafio aqui — por enquanto.' },
+    it: { tide:'Marea #', light:'luce al sicuro', at:'a', beat:'Battimi.', how:'Ogni giorno il mondo intero gioca la stessa marea, calcolata dalla data — zero server, zero account. Gioca la marea #NUM e porta a casa più luce.', soon:'Presto su Google Play', invalid:'Una boa tranquilla in un mare scuro. Nessuna sfida qui — per ora.' },
+    de: { tide:'Gezeit Nr. ', light:'Licht gesichert', at:'bei', beat:'Schlag mich.', how:'Jeden Tag spielt die ganze Welt dieselbe Gezeit, berechnet aus dem Datum — ohne Server, ohne Konto. Spiel Gezeit Nr. NUM und bring mehr Licht heim.', soon:'Bald bei Google Play', invalid:'Eine stille Boje in dunkler See. Hier gibt es keine Herausforderung — noch nicht.' }
+  };
+  var s = T[lang];
+
+  function el(id) { return document.getElementById(id); }
+  if (isNaN(t) || isNaN(b)) {
+    el('beat').textContent = s.invalid;
+    el('soon').textContent = s.soon;
+  } else {
+    el('title').textContent = s.tide + t;
+    if (!isNaN(n) && n >= 0 && n < 8) el('tname').textContent = NAMES[lang][n];
+    el('score').textContent = b;
+    el('unit').textContent = s.light;
+    if (!isNaN(d)) el('depth').textContent = s.at + ' -' + d + ' m';
+    el('beat').textContent = s.beat;
+    el('how').textContent = s.how.replace('NUM', t);
+    el('soon').textContent = s.soon;
+  }
+  el('fine').textContent = 'Little Placton · Enea Games';
+</script>
+</body>
+</html>
